@@ -1,5 +1,6 @@
 import datetime
 import os
+import re
 import sys
 
 import icalendar
@@ -35,7 +36,17 @@ def get_matching_reservations(ics_url, tail_filter, now):
             f"Could not fetch the FlightCircle calendar ({type(error).__name__})"
         ) from None
 
-    calendar = icalendar.Calendar.from_ical(response.content)
+    ics_content, normalized_durations = re.subn(
+        rb"(?im)^(DURATION\s*:\s*)P(\d+)M[ \t\r]*$",
+        rb"\1PT\2M",
+        response.content,
+    )
+    if normalized_durations:
+        print(
+            f"Warning: normalized {normalized_durations} nonstandard iCalendar "
+            "minute duration(s) from P<n>M to PT<n>M."
+        )
+    calendar = icalendar.Calendar.from_ical(ics_content)
     window_start = now - datetime.timedelta(hours=OFF_AFTER_START_HOURS)
     window_end = now + datetime.timedelta(hours=LEAD_TIME_HOURS)
     events = recurring_ical_events.of(calendar).between(window_start, window_end)
