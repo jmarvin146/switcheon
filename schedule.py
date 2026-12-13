@@ -37,6 +37,20 @@ def get_matching_reservations(ics_url, tail_filter, now):
         ) from None
 
     unfolded_ics = re.sub(rb"\r?\n[ \t]", b"", response.content)
+    duration_properties = set()
+    for line in unfolded_ics.splitlines():
+        if re.search(rb"(?i)P\d+M(?:$|[,;\s])", line):
+            property_name = line.partition(b":")[0].split(b";", 1)[0]
+            if re.fullmatch(rb"[A-Za-z0-9._-]+", property_name):
+                duration_properties.add(property_name.decode("ascii"))
+            else:
+                duration_properties.add("<other>")
+    if duration_properties:
+        print(
+            "iCalendar P<n>M value appears in property/properties: "
+            + ", ".join(sorted(duration_properties))
+        )
+
     # Alarm metadata is irrelevant to reservation start-time matching.
     ics_without_alarms = re.sub(
         rb"(?ims)^BEGIN:VALARM[ \t]*\r?\n.*?^END:VALARM[ \t]*\r?\n?",
