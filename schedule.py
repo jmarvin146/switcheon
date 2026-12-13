@@ -36,10 +36,11 @@ def get_matching_reservations(ics_url, tail_filter, now):
             f"Could not fetch the FlightCircle calendar ({type(error).__name__})"
         ) from None
 
+    unfolded_ics = re.sub(rb"\r?\n[ \t]", b"", response.content)
     ics_content, normalized_durations = re.subn(
-        rb"(?im)^(DURATION\s*:\s*)P(\d+)M[ \t\r]*$",
+        rb"(?im)^(DURATION(?:;[^:\r\n]*)?\s*:\s*)P(\d+)M[ \t\r]*$",
         rb"\1PT\2M",
-        response.content,
+        unfolded_ics,
     )
     if normalized_durations:
         print(
