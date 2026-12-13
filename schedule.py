@@ -37,10 +37,16 @@ def get_matching_reservations(ics_url, tail_filter, now):
         ) from None
 
     unfolded_ics = re.sub(rb"\r?\n[ \t]", b"", response.content)
+    # Alarm metadata is irrelevant to reservation start-time matching.
+    ics_without_alarms = re.sub(
+        rb"(?ims)^BEGIN:VALARM[ \t]*\r?\n.*?^END:VALARM[ \t]*\r?\n?",
+        b"",
+        unfolded_ics,
+    )
     ics_content, normalized_durations = re.subn(
         rb"(?im)^(DURATION(?:;[^:\r\n]*)?\s*:\s*)P(\d+)M[ \t\r]*$",
         rb"\1PT\2M",
-        unfolded_ics,
+        ics_without_alarms,
     )
     if normalized_durations:
         print(
